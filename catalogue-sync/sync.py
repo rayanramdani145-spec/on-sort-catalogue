@@ -149,7 +149,10 @@ class OpenAgendaAdapter:
         record_id = int(record["uid"])
         slug = translated(record.get("slug"))
         timings = record.get("timings") or []
-        status = STATUS.get(record.get("status", 1))
+        status_code = record.get("status", 1)
+        if isinstance(status_code, dict):
+            status_code = status_code.get("value", status_code.get("id"))
+        status = STATUS.get(status_code) if isinstance(status_code, int) else None
         if not title or not slug or not status or not timings:
             report["incomplete_records"] += 1
             return []
