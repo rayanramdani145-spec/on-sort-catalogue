@@ -4,6 +4,7 @@ from collections import Counter
 import datetime as dt
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 from urllib.error import HTTPError, URLError
@@ -20,7 +21,7 @@ COMMUNES = {
 }
 CATEGORIES = {
     "cinema": {"cinéma", "ciné-débat", "projection"},
-    "spectacles": {"spectacle", "théâtre", "danse", "opéra", "cabaret"},
+    "spectacles": {"spectacle", "théâtre", "danse", "opéra", "cabaret", "kabarett", "marionnettes"},
     "musique": {"musique", "concert"},
     "expositions_arts_visuels": {"exposition", "peinture", "photographie"},
     "livres_rencontres": {"lecture", "littérature", "livre"},
@@ -137,7 +138,10 @@ class OpenAgendaAdapter:
         extra = record.get("categorie")
         if isinstance(extra, dict):
             labels.add(translated(extra.get("label")).casefold())
+        terms = set(re.findall(r"[^\W\d_]+", f"{title} {summary}".casefold()))
         category = self.category or next((name for name, known in CATEGORIES.items() if labels & known), None)
+        if not category:
+            category = next((name for name, known in CATEGORIES.items() if terms & known), None)
         if not category:
             report["unmapped_category"] += 1
             return []
