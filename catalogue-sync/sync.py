@@ -90,7 +90,9 @@ class OpenAgendaAdapter:
         while True:
             query = urlencode([("size", 100), ("from", offset), ("sort", "timings.asc"),
                                ("relative[]", "current"), ("relative[]", "upcoming"),
-                               ("includeLabels", 1)])
+                               ("includeLabels", 1), ("detailed", 1),
+                               ("geo[northEast][lat]", 48.71), ("geo[northEast][lng]", 2.67),
+                               ("geo[southWest][lat]", 48.52), ("geo[southWest][lng]", 2.44)])
             url = f"https://api.openagenda.com/v2/agendas/{self.uid}/events?{query}"
             data = read_json(url, {"key": key})
             page = data["events"]
