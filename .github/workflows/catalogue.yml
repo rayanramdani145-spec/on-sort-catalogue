@@ -1,6 +1,9 @@
 name: Publier le catalogue On sort
 
 on:
+  push:
+    branches: [main]
+    paths: [catalogue-sync/**, .github/workflows/catalogue.yml]
   schedule:
     - cron: '23 4 * * *'
   workflow_dispatch:
