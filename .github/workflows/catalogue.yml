@@ -1,0 +1,59 @@
+name: Publier le catalogue On sort
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+    inputs:
+      allow_empty:
+        description: Autoriser une publication vide après vérification
+        type: boolean
+        default: false
+
+concurrency:
+  group: onsort-catalogue-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Collecter et vérifier
+        env:
+          OPENAGENDA_KEY: ${{ secrets.OPENAGENDA_KEY }}
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
+          ALLOW_EMPTY: ${{ inputs.allow_empty }}
+        run: |
+          test -n "$PAGES_URL"
+          options=()
+          if [[ "$ALLOW_EMPTY" == true ]]; then
+            options+=(--allow-empty)
+          fi
+          python3 catalogue-sync/sync.py --sources catalogue-sync/sources.json \
+            --previous-url "${PAGES_URL%/}/catalogue.json" --output site/catalogue.json "${options[@]}"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
